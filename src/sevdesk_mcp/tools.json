@@ -1,0 +1,1817 @@
+{
+ "server": {
+  "name": "sevdesk-mcp",
+  "display_name": "sevDesk",
+  "version": "0.1.0",
+  "vendor": "sevDesk GmbH",
+  "env_prefix": "SEVDESK",
+  "base_url": "https://my.sevdesk.de/api/v1",
+  "instructions": "sevDesk is German online accounting software (contacts, invoices, orders, credit notes, vouchers/receipts, bank accounts and transactions, products). Ids are integers. Dates are dd.mm.yyyy or ISO timestamps; startDate/endDate filters take timestamps. Invoice status codes: 50 deactivated recurring, 100 draft, 200 open or due, 750 partially paid, 1000 paid. Invoice types: RE regular, WKR recurring, SR cancellation, MA reminder, TR partial, AR advance, ER final. Voucher means a bookkeeping receipt (incoming or outgoing). Contact category ids come from the sevDesk account (use sevdesk_get_contact on an existing contact to see them). Writes need SEVDESK_ENABLE_WRITES=1. Invoices created with status 200 count as sent and cannot be freely edited, so confirm with the user first.",
+  "rate_limit_rps": null,
+  "timeout_s": 30
+ },
+ "auth": [
+  {
+   "type": "apiKey",
+   "in": "header",
+   "name": "Authorization",
+   "env": "SEVDESK_API_TOKEN"
+  }
+ ],
+ "tools": [
+  {
+   "name": "sevdesk_list_contacts",
+   "title": "List contacts",
+   "description": "List customers and suppliers. Filter by customer number; depth 1 also returns contact persons of organizations. Use when: finding a contact id from a customer number; use sevdesk_get_contact for one contact's full record.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "depth": {
+      "type": "string",
+      "enum": [
+       "0",
+       "1"
+      ],
+      "description": "Defines if both organizations <b>and</b> persons should be returned.<br> '0' -> only organizations, '1' -> or…"
+     },
+     "customer_number": {
+      "type": "string",
+      "description": "Retrieve all contacts with this customer number"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Contact",
+    "params": [
+     {
+      "arg": "depth",
+      "in": "query",
+      "name": "depth",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "customer_number",
+      "in": "query",
+      "name": "customerNumber",
+      "style": null,
+      "explode": true
+     }
+    ],
+    "body": null,
+    "operationId": "getContacts"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_get_contact",
+   "title": "Get contact",
+   "description": "Get one contact by id with name, category, addresses, customer number and payment defaults.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "integer",
+      "description": "ID of contact to return"
+     }
+    },
+    "required": [
+     "contact_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Contact/{contactId}",
+    "params": [
+     {
+      "arg": "contact_id",
+      "in": "path",
+      "name": "contactId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "getContactById"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_get_next_customer_number",
+   "title": "Get next customer number",
+   "description": "Get the next free customer number for creating a new contact.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Contact/Factory/getNextCustomerNumber",
+    "params": [],
+    "body": null,
+    "operationId": "getNextCustomerNumber"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_invoices",
+   "title": "List invoices",
+   "description": "List invoices filtered by status, invoice number, date range or contact id. Use when: finding unpaid invoices (status 200), invoices of one customer, or an invoice by its number.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "number",
+      "enum": [
+       100,
+       200,
+       1000
+      ],
+      "description": "Status of the invoices"
+     },
+     "invoice_number": {
+      "type": "string",
+      "description": "Retrieve all invoices with this invoice number"
+     },
+     "start_date": {
+      "type": "integer",
+      "description": "Retrieve all invoices with a date equal or higher"
+     },
+     "end_date": {
+      "type": "integer",
+      "description": "Retrieve all invoices with a date equal or lower"
+     },
+     "contact_id": {
+      "type": "integer",
+      "description": "Retrieve all invoices with this contact. Must be provided with contact[objectName]"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Invoice",
+    "params": [
+     {
+      "arg": "status",
+      "in": "query",
+      "name": "status",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "invoice_number",
+      "in": "query",
+      "name": "invoiceNumber",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "start_date",
+      "in": "query",
+      "name": "startDate",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "end_date",
+      "in": "query",
+      "name": "endDate",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "contact_id",
+      "in": "query",
+      "name": "contact[id]",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": null,
+      "in": "query",
+      "name": "contact[objectName]",
+      "const": "Contact"
+     }
+    ],
+    "body": null,
+    "operationId": "getInvoices"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_get_invoice",
+   "title": "Get invoice",
+   "description": "Get one invoice by id with totals, status, dates, tax rule and contact.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice_id": {
+      "type": "integer",
+      "description": "ID of invoice to return"
+     }
+    },
+    "required": [
+     "invoice_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Invoice/{invoiceId}",
+    "params": [
+     {
+      "arg": "invoice_id",
+      "in": "path",
+      "name": "invoiceId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "getInvoiceById"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_invoice_positions",
+   "title": "List invoice positions",
+   "description": "List the line items (positions) of one invoice with quantity, price, tax rate and name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice_id": {
+      "type": "integer",
+      "description": "ID of invoice to return the positions"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "limits the number of entries returned"
+     },
+     "offset": {
+      "type": "integer",
+      "description": "set the index where the returned entries start"
+     }
+    },
+    "required": [
+     "invoice_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Invoice/{invoiceId}/getPositions",
+    "params": [
+     {
+      "arg": "invoice_id",
+      "in": "path",
+      "name": "invoiceId",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "offset",
+      "in": "query",
+      "name": "offset",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "getInvoicePositionsById"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_orders",
+   "title": "List orders",
+   "description": "List orders and offers filtered by status, order number, date range or contact id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "integer",
+      "enum": [
+       100,
+       200,
+       300,
+       500,
+       750,
+       1000
+      ],
+      "description": "Status of the order"
+     },
+     "order_number": {
+      "type": "string",
+      "description": "Retrieve all orders with this order number"
+     },
+     "start_date": {
+      "type": "integer",
+      "description": "Retrieve all orders with a date equal or higher"
+     },
+     "end_date": {
+      "type": "integer",
+      "description": "Retrieve all orders with a date equal or lower"
+     },
+     "contact_id": {
+      "type": "integer",
+      "description": "Retrieve all orders with this contact. Must be provided with contact[objectName]"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Order",
+    "params": [
+     {
+      "arg": "status",
+      "in": "query",
+      "name": "status",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "order_number",
+      "in": "query",
+      "name": "orderNumber",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "start_date",
+      "in": "query",
+      "name": "startDate",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "end_date",
+      "in": "query",
+      "name": "endDate",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "contact_id",
+      "in": "query",
+      "name": "contact[id]",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": null,
+      "in": "query",
+      "name": "contact[objectName]",
+      "const": "Contact"
+     }
+    ],
+    "body": null,
+    "operationId": "getOrders"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_credit_notes",
+   "title": "List credit notes",
+   "description": "List credit notes filtered by status, number, date range or contact id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "100",
+       "200",
+       "300",
+       "500",
+       "750",
+       "1000"
+      ],
+      "description": "Status of the CreditNote"
+     },
+     "credit_note_number": {
+      "type": "string",
+      "description": "Retrieve all CreditNotes with this creditNote number"
+     },
+     "start_date": {
+      "type": "integer",
+      "description": "Retrieve all CreditNotes with a date equal or higher"
+     },
+     "end_date": {
+      "type": "integer",
+      "description": "Retrieve all CreditNotes with a date equal or lower"
+     },
+     "contact_id": {
+      "type": "integer",
+      "description": "Retrieve all CreditNotes with this contact. Must be provided with contact[objectName]"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/CreditNote",
+    "params": [
+     {
+      "arg": "status",
+      "in": "query",
+      "name": "status",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "credit_note_number",
+      "in": "query",
+      "name": "creditNoteNumber",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "start_date",
+      "in": "query",
+      "name": "startDate",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "end_date",
+      "in": "query",
+      "name": "endDate",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "contact_id",
+      "in": "query",
+      "name": "contact[id]",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": null,
+      "in": "query",
+      "name": "contact[objectName]",
+      "const": "Contact"
+     }
+    ],
+    "body": null,
+    "operationId": "getCreditNotes"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_vouchers",
+   "title": "List vouchers",
+   "description": "List bookkeeping vouchers (receipts), filtered by status, credit/debit, text, date range or contact id. Use when: reviewing expenses or incoming invoices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "number",
+      "enum": [
+       50,
+       100,
+       1000
+      ],
+      "description": "Status of the vouchers to retrieve."
+     },
+     "credit_debit": {
+      "type": "string",
+      "enum": [
+       "C",
+       "D"
+      ],
+      "description": "Define if you only want credit or debit vouchers."
+     },
+     "description_like": {
+      "type": "string",
+      "description": "Retrieve all vouchers with a description like this."
+     },
+     "start_date": {
+      "type": "integer",
+      "description": "Retrieve all vouchers with a date equal or higher"
+     },
+     "end_date": {
+      "type": "integer",
+      "description": "Retrieve all vouchers with a date equal or lower"
+     },
+     "contact_id": {
+      "type": "integer",
+      "description": "Retrieve all vouchers with this contact. Must be provided with contact[objectName]"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Voucher",
+    "params": [
+     {
+      "arg": "status",
+      "in": "query",
+      "name": "status",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "credit_debit",
+      "in": "query",
+      "name": "creditDebit",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "description_like",
+      "in": "query",
+      "name": "descriptionLike",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "start_date",
+      "in": "query",
+      "name": "startDate",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "end_date",
+      "in": "query",
+      "name": "endDate",
+      "style": null,
+      "explode": true
+     },
+     {
+      "arg": "contact_id",
+      "in": "query",
+      "name": "contact[id]",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": null,
+      "in": "query",
+      "name": "contact[objectName]",
+      "const": "Contact"
+     }
+    ],
+    "body": null,
+    "operationId": "getVouchers"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_get_voucher",
+   "title": "Get voucher",
+   "description": "Get one bookkeeping voucher (receipt) by id with amounts, tax and supplier.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "voucher_id": {
+      "type": "integer",
+      "description": "ID of voucher to return"
+     }
+    },
+    "required": [
+     "voucher_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Voucher/{voucherId}",
+    "params": [
+     {
+      "arg": "voucher_id",
+      "in": "path",
+      "name": "voucherId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "getVoucherById"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_bank_accounts",
+   "title": "List bank accounts",
+   "description": "List bank and cash accounts (check accounts) connected to sevDesk, with balances.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/CheckAccount",
+    "params": [],
+    "body": null,
+    "operationId": "getCheckAccounts"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_bank_transactions",
+   "title": "List bank transactions",
+   "description": "List bank transactions filtered by bank account, booked status, date range, payee or credit/debit. Use when: matching payments to invoices; unbooked transactions need attention.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "check_account_id": {
+      "type": "integer",
+      "description": "Retrieve all transactions on this check account. Must be provided with checkAccount[objectName]"
+     },
+     "is_booked": {
+      "type": "boolean",
+      "description": "Only retrieve booked transactions"
+     },
+     "paymt_purpose": {
+      "type": "string",
+      "description": "Only retrieve transactions with this payment purpose"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Only retrieve transactions from this date on"
+     },
+     "end_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Only retrieve transactions up to this date"
+     },
+     "payee_payer_name": {
+      "type": "string",
+      "description": "Only retrieve transactions with this payee / payer"
+     },
+     "only_credit": {
+      "type": "boolean",
+      "description": "Only retrieve credit transactions"
+     },
+     "only_debit": {
+      "type": "boolean",
+      "description": "Only retrieve debit transactions"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/CheckAccountTransaction",
+    "params": [
+     {
+      "arg": "check_account_id",
+      "in": "query",
+      "name": "checkAccount[id]",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": null,
+      "in": "query",
+      "name": "checkAccount[objectName]",
+      "const": "CheckAccount"
+     },
+     {
+      "arg": "is_booked",
+      "in": "query",
+      "name": "isBooked",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "paymt_purpose",
+      "in": "query",
+      "name": "paymtPurpose",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "start_date",
+      "in": "query",
+      "name": "startDate",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "end_date",
+      "in": "query",
+      "name": "endDate",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "payee_payer_name",
+      "in": "query",
+      "name": "payeePayerName",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "only_credit",
+      "in": "query",
+      "name": "onlyCredit",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "only_debit",
+      "in": "query",
+      "name": "onlyDebit",
+      "style": null,
+      "explode": false
+     }
+    ],
+    "body": null,
+    "operationId": "getTransactions"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_get_bank_account_balance",
+   "title": "Get bank account balance",
+   "description": "Get the balance of one bank account on a given date.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "check_account_id": {
+      "type": "integer",
+      "description": "ID of check account"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Only consider transactions up to this date at 23:59:59"
+     }
+    },
+    "required": [
+     "check_account_id",
+     "date"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/CheckAccount/{checkAccountId}/getBalanceAtDate",
+    "params": [
+     {
+      "arg": "check_account_id",
+      "in": "path",
+      "name": "checkAccountId",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "date",
+      "in": "query",
+      "name": "date",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "getBalanceAtDate"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_list_products",
+   "title": "List products",
+   "description": "List products and services (parts), searchable by part number or name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "part_number": {
+      "type": "string",
+      "description": "Retrieve all parts with this part number"
+     },
+     "name": {
+      "type": "string",
+      "description": "Retrieve all parts with this name"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Part",
+    "params": [
+     {
+      "arg": "part_number",
+      "in": "query",
+      "name": "partNumber",
+      "style": null,
+      "explode": false
+     },
+     {
+      "arg": "name",
+      "in": "query",
+      "name": "name",
+      "style": null,
+      "explode": false
+     }
+    ],
+    "body": null,
+    "operationId": "getParts"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_get_product_stock",
+   "title": "Get product stock",
+   "description": "Get the current stock quantity of one product by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "part_id": {
+      "type": "integer",
+      "description": "ID of part for which you want the current stock."
+     }
+    },
+    "required": [
+     "part_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/Part/{partId}/getStock",
+    "params": [
+     {
+      "arg": "part_id",
+      "in": "path",
+      "name": "partId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "partGetStock"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_create_contact",
+   "title": "Create contact",
+   "description": "Create a customer or supplier. Organizations use name; people use surename and familyname. Category id 3 is customer, 2 supplier. Writes data; confirm intent with the user first. Use when: the contact does not exist yet; search list_contacts first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The organization name.<br> Be aware that the type of contact will depend on this attribute.<br> If it holds a…"
+     },
+     "status": {
+      "type": "integer",
+      "default": 100,
+      "description": "Defines the status of the contact. 100 <-> Lead - 500 <-> Pending - 1000 <-> Active."
+     },
+     "customer_number": {
+      "type": "string",
+      "description": "The customer number"
+     },
+     "surename": {
+      "type": "string",
+      "description": "The <b>first</b> name of the contact.<br> Yeah... not quite right in literally every way. We know.<br> Not to…"
+     },
+     "familyname": {
+      "type": "string",
+      "description": "The last name of the contact.<br> Not to be used for organizations."
+     },
+     "category": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Category of the contact.<br> For more information, see <a href='https://my.sevdesk.de/apiOverview/index.html#… Object with fields: id, objectName"
+     },
+     "description": {
+      "type": "string",
+      "description": "A description for the contact."
+     },
+     "vat_number": {
+      "type": "string",
+      "description": "Vat number of the contact."
+     },
+     "default_time_to_pay": {
+      "type": "integer",
+      "description": "The payment goal in days which is set for every invoice of the contact."
+     },
+     "tax_number": {
+      "type": "string",
+      "description": "The tax number of the contact."
+     }
+    },
+    "required": [
+     "category"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/Contact",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "name",
+       "name": "name"
+      },
+      {
+       "arg": "status",
+       "name": "status"
+      },
+      {
+       "arg": "customer_number",
+       "name": "customerNumber"
+      },
+      {
+       "arg": "surename",
+       "name": "surename"
+      },
+      {
+       "arg": "familyname",
+       "name": "familyname"
+      },
+      {
+       "arg": "category",
+       "name": "category"
+      },
+      {
+       "arg": "description",
+       "name": "description"
+      },
+      {
+       "arg": "vat_number",
+       "name": "vatNumber"
+      },
+      {
+       "arg": "default_time_to_pay",
+       "name": "defaultTimeToPay"
+      },
+      {
+       "arg": "tax_number",
+       "name": "taxNumber"
+      }
+     ]
+    },
+    "operationId": "createContact"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_create_product",
+   "title": "Create product",
+   "description": "Create a product or service with name, part number, unit, tax rate and net or gross price. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Name of the part"
+     },
+     "part_number": {
+      "type": "string",
+      "description": "The part number"
+     },
+     "text": {
+      "type": "string",
+      "description": "A text describing the part"
+     },
+     "stock": {
+      "type": "number",
+      "description": "The stock of the part"
+     },
+     "stock_enabled": {
+      "type": "boolean",
+      "description": "Defines if the stock should be enabled"
+     },
+     "unity": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The unit in which the part is measured Object with fields: id, objectName"
+     },
+     "price_net": {
+      "type": "number",
+      "description": "Net price for which the part is sold"
+     },
+     "price_gross": {
+      "type": "number",
+      "description": "Gross price for which the part is sold"
+     },
+     "price_purchase": {
+      "type": "number",
+      "description": "Purchase price of the part"
+     },
+     "tax_rate": {
+      "type": "number",
+      "description": "Tax rate of the part"
+     },
+     "status": {
+      "type": "integer",
+      "enum": [
+       50,
+       100
+      ],
+      "description": "Status of the part. 50 <-> Inactive - 100 <-> Active"
+     }
+    },
+    "required": [
+     "name",
+     "part_number",
+     "stock",
+     "unity",
+     "tax_rate"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/Part",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "name",
+       "name": "name"
+      },
+      {
+       "arg": "part_number",
+       "name": "partNumber"
+      },
+      {
+       "arg": "text",
+       "name": "text"
+      },
+      {
+       "arg": "stock",
+       "name": "stock"
+      },
+      {
+       "arg": "stock_enabled",
+       "name": "stockEnabled"
+      },
+      {
+       "arg": "unity",
+       "name": "unity"
+      },
+      {
+       "arg": "price_net",
+       "name": "priceNet"
+      },
+      {
+       "arg": "price_gross",
+       "name": "priceGross"
+      },
+      {
+       "arg": "price_purchase",
+       "name": "pricePurchase"
+      },
+      {
+       "arg": "tax_rate",
+       "name": "taxRate"
+      },
+      {
+       "arg": "status",
+       "name": "status"
+      }
+     ]
+    },
+    "operationId": "createPart"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_create_invoice",
+   "title": "Create invoice",
+   "description": "Create an invoice with line items for a contact. Creates a draft (status 100) or an open invoice (status 200). Use mapAll true. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice": {
+      "type": "object",
+      "description": "Invoice header. Nested references are {id, objectName}: contact objectName Contact, contactPerson SevUser, addressCountry StaticCountry.",
+      "required": [
+       "invoiceDate",
+       "contact",
+       "discount",
+       "status",
+       "addressCountry",
+       "contactPerson",
+       "taxRate",
+       "taxText",
+       "invoiceType",
+       "currency",
+       "mapAll"
+      ],
+      "properties": {
+       "invoiceDate": {
+        "type": "string",
+        "description": "dd.mm.yyyy or timestamp"
+       },
+       "contact": {
+        "type": "object",
+        "required": [
+         "id",
+         "objectName"
+        ],
+        "properties": {
+         "id": {
+          "type": "integer"
+         },
+         "objectName": {
+          "type": "string",
+          "enum": [
+           "Contact"
+          ]
+         }
+        }
+       },
+       "contactPerson": {
+        "type": "object",
+        "description": "The sevDesk user issuing the invoice.",
+        "required": [
+         "id",
+         "objectName"
+        ],
+        "properties": {
+         "id": {
+          "type": "integer"
+         },
+         "objectName": {
+          "type": "string",
+          "enum": [
+           "SevUser"
+          ]
+         }
+        }
+       },
+       "addressCountry": {
+        "type": "object",
+        "required": [
+         "id",
+         "objectName"
+        ],
+        "properties": {
+         "id": {
+          "type": "integer",
+          "description": "sevDesk country id"
+         },
+         "objectName": {
+          "type": "string",
+          "enum": [
+           "StaticCountry"
+          ]
+         }
+        }
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "100",
+         "200"
+        ],
+        "description": "100 draft, 200 open (sent to the customer)"
+       },
+       "invoiceType": {
+        "type": "string",
+        "enum": [
+         "RE",
+         "WKR",
+         "SR",
+         "MA",
+         "TR",
+         "AR",
+         "ER"
+        ],
+        "description": "RE is a regular invoice"
+       },
+       "currency": {
+        "type": "string",
+        "description": "ISO 4217 code such as EUR"
+       },
+       "discount": {
+        "type": "integer",
+        "description": "Percent",
+        "0 for none": null
+       },
+       "taxRate": {
+        "type": "number",
+        "description": "Deprecated",
+        "send 0; per-position taxRate is used": null
+       },
+       "taxText": {
+        "type": "string",
+        "description": "e.g. Umsatzsteuer 19%"
+       },
+       "taxRule": {
+        "type": "object",
+        "description": "VAT rule from sevDesk Update 2.0 (id is a code from the sevDesk tax-rules list).",
+        "required": [
+         "id",
+         "objectName"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "objectName": {
+          "type": "string",
+          "enum": [
+           "TaxRule"
+          ]
+         }
+        }
+       },
+       "address": {
+        "type": "string",
+        "description": "Full recipient address with line breaks"
+       },
+       "header": {
+        "type": "string"
+       },
+       "headText": {
+        "type": "string"
+       },
+       "footText": {
+        "type": "string"
+       },
+       "timeToPay": {
+        "type": "integer",
+        "description": "Payment term in days"
+       },
+       "deliveryDate": {
+        "type": "string",
+        "description": "dd.mm.yyyy or timestamp"
+       },
+       "mapAll": {
+        "type": "boolean",
+        "description": "Always true"
+       }
+      }
+     },
+     "invoice_pos_save": {
+      "type": "array",
+      "description": "Invoice line items.",
+      "items": {
+       "type": "object",
+       "required": [
+        "quantity",
+        "taxRate",
+        "unity",
+        "objectName",
+        "mapAll"
+       ],
+       "properties": {
+        "objectName": {
+         "type": "string",
+         "enum": [
+          "InvoicePos"
+         ]
+        },
+        "mapAll": {
+         "type": "boolean",
+         "description": "Always true"
+        },
+        "name": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "quantity": {
+         "type": "number"
+        },
+        "price": {
+         "type": "number",
+         "description": "Net or gross per account setting"
+        },
+        "taxRate": {
+         "type": "number",
+         "description": "Percent, e.g. 19"
+        },
+        "discount": {
+         "type": "number"
+        },
+        "unity": {
+         "type": "object",
+         "description": "Unit of measure",
+         "required": [
+          "id",
+          "objectName"
+         ],
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "objectName": {
+           "type": "string",
+           "enum": [
+            "Unity"
+           ]
+          }
+         }
+        },
+        "part": {
+         "type": "object",
+         "description": "Optional product from inventory",
+         "required": [
+          "id",
+          "objectName"
+         ],
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "objectName": {
+           "type": "string",
+           "enum": [
+            "Part"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "invoice",
+     "invoice_pos_save"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/Invoice/Factory/saveInvoice",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "invoice",
+       "name": "invoice"
+      },
+      {
+       "arg": "invoice_pos_save",
+       "name": "invoicePosSave"
+      }
+     ]
+    },
+    "operationId": "createInvoiceByFactory"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_send_invoice_email",
+   "title": "Send invoice email",
+   "description": "Email an invoice PDF to a recipient (also marks a draft as sent). Real email is sent to the customer. Writes data; confirm intent with the user first. Use when: only after the user approved recipient, subject and text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice_id": {
+      "type": "integer",
+      "description": "ID of invoice to be sent via email"
+     },
+     "to_email": {
+      "type": "string",
+      "description": "The recipient of the email."
+     },
+     "subject": {
+      "type": "string",
+      "description": "The subject of the email."
+     },
+     "text": {
+      "type": "string",
+      "description": "The text of the email. Can contain html."
+     },
+     "copy": {
+      "type": "boolean",
+      "description": "Should a copy of this email be sent to you?"
+     },
+     "cc_email": {
+      "type": "string",
+      "description": "String of mail addresses to be put as cc separated by ','"
+     },
+     "bcc_email": {
+      "type": "string",
+      "description": "String of mail addresses to be put as bcc separated by ','"
+     }
+    },
+    "required": [
+     "invoice_id",
+     "to_email",
+     "subject",
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/Invoice/{invoiceId}/sendViaEmail",
+    "params": [
+     {
+      "arg": "invoice_id",
+      "in": "path",
+      "name": "invoiceId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "to_email",
+       "name": "toEmail"
+      },
+      {
+       "arg": "subject",
+       "name": "subject"
+      },
+      {
+       "arg": "text",
+       "name": "text"
+      },
+      {
+       "arg": "copy",
+       "name": "copy"
+      },
+      {
+       "arg": "cc_email",
+       "name": "ccEmail"
+      },
+      {
+       "arg": "bcc_email",
+       "name": "bccEmail"
+      }
+     ]
+    },
+    "operationId": "sendInvoiceViaEMail"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_create_invoice_reminder",
+   "title": "Create invoice reminder",
+   "description": "Create a dunning reminder (Mahnung) for an overdue invoice and raise its dunning level. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice_id": {
+      "type": "integer",
+      "description": "the id of the invoice"
+     }
+    },
+    "required": [
+     "invoice_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/Invoice/Factory/createInvoiceReminder",
+    "params": [
+     {
+      "arg": "invoice_id",
+      "in": "query",
+      "name": "invoice[id]",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": null,
+      "in": "query",
+      "name": "invoice[objectName]",
+      "const": "Invoice"
+     }
+    ],
+    "body": null,
+    "operationId": "createInvoiceReminder"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_cancel_invoice",
+   "title": "Cancel invoice",
+   "description": "Cancel an open invoice by issuing a cancellation invoice (Stornorechnung). Cannot be undone. DESTRUCTIVE: changes or deletes existing data; confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice_id": {
+      "type": "integer",
+      "description": "ID of invoice to be cancelled"
+     }
+    },
+    "required": [
+     "invoice_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "destructive",
+   "http": {
+    "method": "POST",
+    "path": "/Invoice/{invoiceId}/cancelInvoice",
+    "params": [
+     {
+      "arg": "invoice_id",
+      "in": "path",
+      "name": "invoiceId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "cancelInvoice"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "sevdesk_delete_contact",
+   "title": "Delete contact",
+   "description": "Permanently delete a contact. Fails if documents reference it. DESTRUCTIVE: changes or deletes existing data; confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "integer",
+      "description": "Id of contact resource to delete"
+     }
+    },
+    "required": [
+     "contact_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "destructive",
+   "http": {
+    "method": "DELETE",
+    "path": "/Contact/{contactId}",
+    "params": [
+     {
+      "arg": "contact_id",
+      "in": "path",
+      "name": "contactId",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "deleteContact"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  }
+ ],
+ "source": {
+  "source": "https://api.sevdesk.de/openapi.yaml",
+  "raw_sha256": "2f4931a876c0c3fad778382ad2ae6f3ed1b3545dc0542a75cd214bf6e7c649e0",
+  "canonical_sha256": "1eacc9aa53b42410f625674cce172c4ff1e3718b2acbea72f05501b67bc631dc",
+  "bytes": 671199,
+  "original_format": "openapi-3.0.0",
+  "operation_count": 154,
+  "spec_title": "sevdesk API",
+  "spec_version": "2.0.0",
+  "total_operations": 154,
+  "selected_operations": 22,
+  "compaction": {
+   "collapsed_objects": 4,
+   "dropped_props": 17,
+   "capped_enums": 0
+  }
+ }
+}

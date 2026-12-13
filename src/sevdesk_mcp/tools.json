@@ -1798,7 +1798,7 @@
   }
  ],
  "source": {
-  "source": "https://api.sevdesk.de/openapi.yaml",
+  "source": "demos/sevdesk/spec/openapi.yaml",
   "raw_sha256": "2f4931a876c0c3fad778382ad2ae6f3ed1b3545dc0542a75cd214bf6e7c649e0",
   "canonical_sha256": "1eacc9aa53b42410f625674cce172c4ff1e3718b2acbea72f05501b67bc631dc",
   "bytes": 671199,

@@ -1,7 +1,7 @@
 {
  "generator": "mcpgen 0.1.0",
  "spec": {
-  "source": "https://api.sevdesk.de/openapi.yaml",
+  "source": "demos/sevdesk/spec/openapi.yaml",
   "raw_sha256": "2f4931a876c0c3fad778382ad2ae6f3ed1b3545dc0542a75cd214bf6e7c649e0",
   "canonical_sha256": "1eacc9aa53b42410f625674cce172c4ff1e3718b2acbea72f05501b67bc631dc",
   "bytes": 671199,
@@ -17,6 +17,6 @@
    "capped_enums": 0
   }
  },
- "curation_sha256": "c17594959725d6738fd948f95c7d194c97a9b3b81da66120fcf3057b1c571a53",
+ "curation_sha256": "9dfc9bae56a66ef79a5caaec9edf8b74079e74596e7056fba29a8b0c75f4fcc7",
  "manifest_sha256": "bd6b3c43a25bc002027b52db2aaa9d3770c28f4deb647631a09169e6f667fe5c"
 }

@@ -1,6 +1,6 @@
 # Quality Scorecard: sevDesk MCP Server
 
-Generated 2026-12-13 21:46 IST by mcp-harness against a local mock API built from the vendor's OpenAPI spec (no vendor keys used).
+Generated 2026-12-14 00:25 IST by mcp-harness against a local mock API built from the vendor's OpenAPI spec (no vendor keys used).
 
 **Readiness: 100.0/100**  |  Tests: **101/101 passed**  |  Tools: **22** ({'read': 15, 'write': 5, 'destructive': 2})  |  Annotation coverage: **100.0%**
 

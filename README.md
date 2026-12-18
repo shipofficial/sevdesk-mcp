@@ -42,6 +42,8 @@ Add to `claude_desktop_config.json`:
     "sevdesk-mcp": {
       "command": "uvx",
       "args": [
+        "--from",
+        "git+https://github.com/shipofficial/sevdesk-mcp",
         "sevdesk-mcp"
       ],
       "env": {
@@ -60,6 +62,8 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
     "sevdesk-mcp": {
       "command": "uvx",
       "args": [
+        "--from",
+        "git+https://github.com/shipofficial/sevdesk-mcp",
         "sevdesk-mcp"
       ],
       "env": {
@@ -78,6 +82,8 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
     "sevdesk-mcp": {
       "command": "uvx",
       "args": [
+        "--from",
+        "git+https://github.com/shipofficial/sevdesk-mcp",
         "sevdesk-mcp"
       ],
       "env": {

@@ -1,5 +1,7 @@
 # sevDesk MCP Server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shipofficial-sevdesk-mcp-b0032ffb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shipofficial-sevdesk-mcp-b0032ffb)
+
 > Unofficial demo server. Not affiliated with or endorsed by sevDesk GmbH.
 
 Curated [Model Context Protocol](https://modelcontextprotocol.io) server for the sevDesk API: **22 task-level tools** (from 154 raw API operations), compact schemas, safety annotations on every tool, retries with backoff, and structured errors an agent can act on.
